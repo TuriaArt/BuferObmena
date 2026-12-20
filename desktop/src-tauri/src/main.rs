@@ -91,21 +91,31 @@ fn dock<R: Runtime>(window: &WebviewWindow<R>, side: &str) {
     let Some(monitor) = cursor_monitor.or_else(|| window.current_monitor().ok().flatten()) else {
         return;
     };
-    let scale = window.scale_factor().unwrap_or(1.0);
+    let target_scale = monitor.scale_factor();
+    let win_scale = window.scale_factor().unwrap_or(target_scale);
     let area = monitor.work_area();
     let Ok(size) = window.outer_size() else {
         return;
     };
-    let margin = (12.0 * scale).round() as i32;
-    let max_height = area.size.height as i32 - margin * 2;
-    let height = (size.height as i32).min(max_height);
-    if height != size.height as i32 {
-        let _ = window.set_size(tauri::PhysicalSize::new(size.width, height as u32));
+    let margin = (12.0 * target_scale).round() as i32;
+    // Keep the logical (CSS px) width when the panel travels between monitors
+    // with different DPI scaling, otherwise the webview is wider than the window.
+    let ratio = if win_scale > 0.0 {
+        target_scale / win_scale
+    } else {
+        1.0
+    };
+    let width = ((size.width as f64 * ratio).round() as u32)
+        .clamp((340.0 * target_scale) as u32, (900.0 * target_scale) as u32);
+    let max_height = (area.size.height as i32 - margin * 2).max(200) as u32;
+    let height = ((size.height as f64 * ratio).round() as u32).min(max_height);
+    if width != size.width || height != size.height {
+        let _ = window.set_size(tauri::PhysicalSize::new(width, height));
     }
     let x = if side == "left" {
         area.position.x as i32 + margin
     } else {
-        area.position.x as i32 + area.size.width as i32 - size.width as i32 - margin
+        area.position.x as i32 + area.size.width as i32 - width as i32 - margin
     };
     let y = area.position.y as i32 + margin;
     let _ = window.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }));
