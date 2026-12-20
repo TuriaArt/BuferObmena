@@ -35,8 +35,8 @@
 }
 
 :root {
-  --accent: #38bdf8;
-  --accent-rgb: 56, 189, 248;
+  --accent: #00a6ff;
+  --accent-rgb: 0, 166, 255;
   --amber: #ffb86b;
   --amber-rgb: 255, 184, 107;
   --glass-opacity: 0.56;

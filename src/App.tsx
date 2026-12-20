@@ -896,6 +896,14 @@ export function App() {
 
   const previewItem = useMemo(() => (previewId ? items.find((i) => i.id === previewId) || null : null), [items, previewId]);
 
+  const startWidthResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const internals = (window as Window & {
+      __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> };
+    }).__TAURI_INTERNALS__;
+    void internals?.invoke?.('plugin:window|start_resize_dragging', { label: 'main', value: 'West' });
+  };
+
   const accentPreset = ACCENT_PRESETS.find((p) => p.hex.toLowerCase() === settings.accent.toLowerCase());
   const accentRgb = accentPreset ? accentPreset.rgb : hexToRgbString(settings.accent);
 
@@ -914,6 +922,17 @@ export function App() {
       {/* ==================== NEUTRAL WEB PREVIEW / TRANSPARENT NATIVE SHELL ==================== */}
       {!isTauriRuntime() && (
         <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(circle_at_18%_12%,#162b49_0,#0b172a_38%,#050914_100%)]" />
+      )}
+
+      {isTauriRuntime() && (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Изменить ширину панели"
+          title="Потяните, чтобы изменить ширину"
+          onMouseDown={startWidthResize}
+          className="fixed left-0 top-0 bottom-0 w-2 z-[95] cursor-ew-resize hover:bg-white/10 active:bg-white/15 transition-colors"
+        />
       )}
 
         {/* Glass clipboard sidebar */}

@@ -5,7 +5,7 @@ import spbBridgeUrl from '../assets/spb-bridge.jpg';
 export const DEFAULT_SETTINGS: Settings = {
   glassOpacity: 0.74,
   blurStrength: 36,
-  accent: '#38bdf8',
+  accent: '#00a6ff',
   compactMode: false,
   maxHistory: 50,
   liveStream: true,

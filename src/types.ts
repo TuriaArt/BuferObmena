@@ -78,9 +78,9 @@ export interface ToastItem {
 }
 
 export const ACCENT_PRESETS: { name: string; hex: string; rgb: string }[] = [
-  { name: 'Лазурь Windows', hex: '#38bdf8', rgb: '56, 189, 248' },
-  { name: 'Янтарный закат', hex: '#ffb86b', rgb: '255, 184, 107' },
-  { name: 'Изумруд', hex: '#34d399', rgb: '52, 211, 153' },
-  { name: 'Фиалка', hex: '#a78bfa', rgb: '167, 139, 250' },
-  { name: 'Коралл', hex: '#fb7185', rgb: '251, 113, 133' },
+  { name: 'Лазурь Windows', hex: '#00a6ff', rgb: '0, 166, 255' },
+  { name: 'Янтарный закат', hex: '#ffa000', rgb: '255, 160, 0' },
+  { name: 'Изумруд', hex: '#00d68f', rgb: '0, 214, 143' },
+  { name: 'Фиалка', hex: '#8b5cf6', rgb: '139, 92, 246' },
+  { name: 'Коралл', hex: '#ff4d6d', rgb: '255, 77, 109' },
 ];
