@@ -15,7 +15,10 @@ struct PanelState {
 }
 
 #[tauri::command]
-fn steklo_set_always_on_top<R: Runtime>(window: WebviewWindow<R>, enabled: bool) -> Result<(), String> {
+fn steklo_set_always_on_top<R: Runtime>(
+    window: WebviewWindow<R>,
+    enabled: bool,
+) -> Result<(), String> {
     window.set_always_on_top(enabled).map_err(|e| e.to_string())
 }
 
@@ -157,7 +160,9 @@ fn spawn_clipboard_watcher(app: AppHandle) {
                 if hash != last_image {
                     last_image = hash;
                     last_text.clear();
-                    if let Some(png) = encode_png(image.width as u32, image.height as u32, &image.bytes) {
+                    if let Some(png) =
+                        encode_png(image.width as u32, image.height as u32, &image.bytes)
+                    {
                         let data_url = format!(
                             "data:image/png;base64,{}",
                             base64::engine::general_purpose::STANDARD.encode(&png)
