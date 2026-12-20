@@ -1,0 +1,21 @@
+{
+  "name": "steklo-clipboard-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Нативная Windows-оболочка (Tauri v2) для сайдбара буфера обмена «Стекло»",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:full": "npm --prefix .. run build && tauri build",
+    "icon": "tauri icon icon-1024.png -o src-tauri/icons",
+    "validate": "node validate-config.mjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  }
+}

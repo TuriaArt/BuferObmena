@@ -1,0 +1,397 @@
+@import "tailwindcss";
+
+/* Locally bundled fonts with Cyrillic coverage (SIL OFL 1.1).
+   Vite inlines these WOFF2 files into the single-file build. */
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/InterVariable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./assets/fonts/JetBrainsMono-Regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./assets/fonts/JetBrainsMono-Medium.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('./assets/fonts/JetBrainsMono-SemiBold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+:root {
+  --accent: #38bdf8;
+  --accent-rgb: 56, 189, 248;
+  --amber: #ffb86b;
+  --amber-rgb: 255, 184, 107;
+  --glass-opacity: 0.56;
+  --glass-blur: 34px;
+  font-family: 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  /* Transparent so the native Tauri WebView can pass clicks to real desktop pixels.
+     The web preview paints a neutral dark gradient in React instead of a photo. */
+  background: transparent;
+}
+
+.font-code {
+  font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
+}
+
+/* --- Windows Acrylic / Mica Glass Materials --- */
+.glass-panel {
+  background: linear-gradient(
+    155deg,
+    rgba(22, 42, 74, calc(var(--glass-opacity) * 0.95)) 0%,
+    rgba(12, 25, 46, calc(var(--glass-opacity) * 1.05)) 45%,
+    rgba(20, 34, 58, calc(var(--glass-opacity) * 0.98)) 100%
+  );
+  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 1px 0 0 rgba(255, 255, 255, 0.05),
+    0 28px 70px -12px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(0, 0, 0, 0.28);
+}
+
+/* Subtle noise grain like real acrylic material */
+.glass-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 0;
+}
+
+.glass-window {
+  background: linear-gradient(160deg, rgba(28, 43, 67, 0.82) 0%, rgba(16, 27, 45, 0.86) 100%);
+  backdrop-filter: blur(42px) saturate(170%);
+  -webkit-backdrop-filter: blur(42px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 32px 80px -12px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.glass-flyout {
+  background: linear-gradient(165deg, rgba(32, 48, 74, 0.78) 0%, rgba(18, 30, 49, 0.84) 100%);
+  backdrop-filter: blur(36px) saturate(165%);
+  -webkit-backdrop-filter: blur(36px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 24px 60px -10px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.glass-card {
+  background: linear-gradient(145deg, rgba(52, 80, 124, 0.42) 0%, rgba(28, 48, 80, 0.38) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 6px 20px -8px rgba(0, 0, 0, 0.45);
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.25s ease,
+    transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1),
+    opacity 0.42s ease,
+    filter 0.42s ease;
+}
+
+.glass-card:hover {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.115) 0%, rgba(255, 255, 255, 0.055) 100%);
+  border-color: rgba(255, 255, 255, 0.17);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 10px 26px -10px rgba(0, 0, 0, 0.45),
+    0 0 24px -10px rgba(var(--accent-rgb), 0.25);
+}
+
+.glass-card.is-pinned {
+  background: linear-gradient(140deg, rgba(122, 78, 32, 0.48) 0%, rgba(72, 48, 26, 0.44) 55%, rgba(44, 38, 46, 0.42) 100%);
+  border-color: rgba(255, 184, 107, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 214, 150, 0.18), 0 8px 24px -10px rgba(255, 160, 60, 0.32);
+}
+
+.glass-card.is-pinned:hover {
+  border-color: rgba(255, 184, 107, 0.62);
+  background: linear-gradient(140deg, rgba(142, 92, 38, 0.56) 0%, rgba(86, 56, 30, 0.5) 55%, rgba(52, 42, 50, 0.46) 100%);
+}
+
+/* Card entrance + dissolve */
+@keyframes cardFlyIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-22px) scale(0.95);
+    filter: blur(10px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.animate-card-in {
+  animation: cardFlyIn 0.52s cubic-bezier(0.18, 0.9, 0.26, 1.08) both;
+}
+
+@keyframes cardFreshGlow {
+  0% {
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.85), 0 0 36px rgba(var(--accent-rgb), 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0), 0 0 0 rgba(var(--accent-rgb), 0);
+  }
+}
+
+.fresh-ring {
+  animation: cardFreshGlow 1.8s ease-out forwards;
+}
+
+.is-removing {
+  opacity: 0 !important;
+  transform: translateY(-16px) scale(0.9) !important;
+  filter: blur(12px) !important;
+  pointer-events: none !important;
+}
+
+@keyframes sidebarSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateX(70px);
+    filter: blur(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+.animate-sidebar-in {
+  animation: sidebarSlideIn 0.7s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    transform: translateX(-130%) skewX(-22deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.shimmer-sweep {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(140, 215, 255, 0.06) 30%,
+    rgba(255, 196, 120, 0.12) 50%,
+    rgba(140, 215, 255, 0.06) 70%,
+    transparent 100%
+  );
+  animation: shimmerSweep 1.5s cubic-bezier(0.3, 0.1, 0.3, 1) 0.35s both;
+  z-index: 30;
+}
+
+@keyframes fadeScaleIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fade-scale {
+  animation: fadeScaleIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.05) both;
+}
+
+@keyframes popUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pop-up {
+  animation: popUp 0.32s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+}
+
+@keyframes dashMarch {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.route-dash {
+  animation: dashMarch 1.2s linear infinite;
+}
+
+@keyframes pulseDot {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(52, 211, 153, 0);
+  }
+}
+
+.live-dot {
+  animation: pulseDot 2.4s ease-out infinite;
+}
+
+/* Custom slim glass scrollbars */
+.glass-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.glass-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.glass-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+.glass-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+  background-clip: content-box;
+}
+
+input[type='range'].win-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18);
+  outline: none;
+  cursor: pointer;
+}
+input[type='range'].win-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid #0f1c30;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 12px rgba(var(--accent-rgb), 0.55);
+  transition: transform 0.15s ease;
+}
+input[type='range'].win-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+.win-selection ::selection {
+  background: rgba(var(--accent-rgb), 0.35);
+  color: #fff;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes toastBarShrink {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0%;
+  }
+}
+.toast-bar {
+  animation: toastBarShrink linear forwards;
+}
+
+@keyframes flashFade {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.flash-overlay {
+  animation: flashFade 0.42s ease-out forwards;
+}
+
+.hover-actions {
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.group:hover .hover-actions,
+.group:focus-within .hover-actions {
+  opacity: 1;
+  transform: translateX(0);
+}
+@media (hover: none) {
+  .hover-actions {
+    opacity: 1;
+    transform: none;
+  }
+}

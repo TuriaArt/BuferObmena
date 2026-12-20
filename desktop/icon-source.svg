@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <radialGradient id="bgCircle" cx="32%" cy="24%" r="78%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="48%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#0B1930" />
+    </radialGradient>
+    <linearGradient id="rimGlow" x1="128" y1="96" x2="896" y2="928" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.72" />
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFB86B" stop-opacity="0.48" />
+    </linearGradient>
+    <linearGradient id="boardBody" x1="290" y1="230" x2="734" y2="810" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0F9FF" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.86" />
+    </linearGradient>
+    <linearGradient id="clipTop" x1="402" y1="186" x2="622" y2="294" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE0B2" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="badgeAmber" x1="610" y1="600" x2="806" y2="806" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD59E" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Round sapphire-blue Windows Glass badge -->
+  <circle cx="512" cy="512" r="468" fill="url(#bgCircle)" />
+  <circle cx="512" cy="512" r="458" stroke="url(#rimGlow)" stroke-width="18" />
+
+  <!-- Subtle back glass sheet -->
+  <rect
+    x="264"
+    y="252"
+    width="420"
+    height="512"
+    rx="78"
+    transform="rotate(-7 264 252)"
+    fill="#7DD3FC"
+    fill-opacity="0.26"
+    stroke="#E0F2FE"
+    stroke-opacity="0.38"
+    stroke-width="12"
+  />
+
+  <!-- Main clipboard body -->
+  <rect
+    x="302"
+    y="244"
+    width="420"
+    height="528"
+    rx="80"
+    fill="url(#boardBody)"
+    stroke="#FFFFFF"
+    stroke-width="14"
+  />
+
+  <!-- Clipboard top clasp -->
+  <rect x="404" y="192" width="216" height="96" rx="44" fill="url(#clipTop)" stroke="#0F2342" stroke-width="14" />
+  <rect x="462" y="226" width="100" height="28" rx="14" fill="#0F2342" fill-opacity="0.78" />
+
+  <!-- Clipboard content lines -->
+  <rect x="378" y="378" width="268" height="40" rx="20" fill="#0F2847" fill-opacity="0.82" />
+  <rect x="378" y="458" width="224" height="40" rx="20" fill="#1E40AF" fill-opacity="0.72" />
+  <rect x="378" y="538" width="176" height="40" rx="20" fill="#0284C7" fill-opacity="0.68" />
+  <rect x="378" y="618" width="132" height="40" rx="20" fill="#0284C7" fill-opacity="0.46" />
+
+  <!-- Warm amber paste badge -->
+  <circle cx="706" cy="702" r="112" fill="url(#badgeAmber)" stroke="#0B1930" stroke-width="22" />
+  <path
+    d="M706 644V752M660 710L706 758L752 710"
+    stroke="#0B1930"
+    stroke-width="30"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>
