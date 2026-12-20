@@ -281,11 +281,17 @@ export const SettingsWindow: React.FC<Props> = ({
               <div className="rounded-2xl bg-sky-400/8 border border-sky-300/20 p-4">
                 <div className="text-[12.5px] font-semibold text-sky-100 mb-1">Реальный буфер вашего ПК</div>
                 <p className="text-[11.5px] text-slate-300/85 leading-relaxed mb-3">
-                  Скопируйте скриншот (PrtSc) или любой текст на своём компьютере, а затем нажмите{' '}
-                  <kbd className="px-1.5 py-0.5 rounded bg-white/12 text-white text-[10.5px] font-code">Ctrl+V</kbd> прямо на
-                  этом экране — настоящий элемент мгновенно появится в истории «Стекла»!
+                  Любое копирование в Windows (Ctrl+C, PrtSc, ShareX, «Ножницы») автоматически попадает в историю
+                  «Стекла», пока включён перехват ниже. Настройку можно выключить в любой момент.
                 </p>
               </div>
+
+              <Toggle
+                checked={settings.watchClipboard}
+                onChange={(v) => onChange({ watchClipboard: v })}
+                label="Перехватывать буфер обмена в фоне"
+                desc="Слежение за Ctrl+C и скриншотами в Windows. Выключите, если не хотите, чтобы копируемое попадало в историю."
+              />
 
               <Toggle
                 checked={settings.pasteCapture}
@@ -326,7 +332,7 @@ export const SettingsWindow: React.FC<Props> = ({
               <div>
                 <div className="text-[12px] text-slate-300 mb-2">Размер истории</div>
                 <div className="flex bg-white/6 p-1 rounded-xl border border-white/10">
-                  {[25, 50, 100, 200].map((n) => (
+                  {[50, 100, 200, 500].map((n) => (
                     <button
                       key={n}
                       onClick={() => onChange({ maxHistory: n })}
@@ -457,9 +463,26 @@ export const SettingsWindow: React.FC<Props> = ({
                   Она также показана в заголовке окна приложения.
                 </p>
               </div>
+              <div>
+                <div className="text-[12px] text-slate-300 mb-2">Глобальная комбинация</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {['Ctrl+Shift+V', 'Ctrl+Alt+V', 'Alt+Shift+V', 'Alt+V'].map((k) => (
+                    <button
+                      key={k}
+                      onClick={() => onChange({ hotkey: k })}
+                      className={`py-2 rounded-lg text-[11.5px] font-code font-medium transition border ${
+                        settings.hotkey === k
+                          ? 'bg-sky-400/25 text-sky-100 border-sky-300/40'
+                          : 'bg-white/8 text-slate-300 border-white/10 hover:bg-white/14'
+                      }`}
+                    >
+                      {k}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {[
                 { keys: activeShortcut.split('+'), desc: 'Показать, скрыть или восстановить окно «Стекло»' },
-                { keys: ['Ctrl', 'Alt', 'V'], desc: 'Резервный глобальный хоткей, если Alt+V занят' },
                 { keys: ['PrtSc', 'Ctrl+Shift+S'], desc: 'Ножницы — сделать снимок области экрана' },
                 { keys: ['Ctrl', 'V'], desc: 'Добавить реальный текст или скриншот со своего ПК' },
                 { keys: ['Ctrl', 'K'], desc: 'Перейти к живому поиску в панели' },

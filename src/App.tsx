@@ -29,6 +29,14 @@ function plural(n: number, one: string, few: string, many: string) {
   return many;
 }
 
+function invokeNative<T = unknown>(cmd: string, args?: Record<string, unknown>): Promise<T> | null {
+  const internals = (window as Window & {
+    __TAURI_INTERNALS__?: { invoke?: (c: string, a?: Record<string, unknown>) => Promise<unknown> };
+  }).__TAURI_INTERNALS__;
+  if (typeof internals?.invoke !== 'function') return null;
+  return internals.invoke(cmd, args) as Promise<T>;
+}
+
 function hexToRgbString(hex: string): string {
   const h = hex.replace('#', '');
   const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
@@ -78,18 +86,33 @@ export function App() {
     configureSound(settings.soundEnabled, settings.volume);
   }, [settings.soundEnabled, settings.volume]);
 
-  // Apply always-on-top to the native Tauri window through IPC.
+  // Mirror interface settings onto the native Tauri window.
   useEffect(() => {
     if (!isTauriRuntime()) return;
-    const invoke = (window as Window & { __TAURI_INTERNALS__?: { invoke?: (cmd: string, args: Record<string, unknown>) => Promise<unknown> } }).__TAURI_INTERNALS__?.invoke;
-    if (typeof invoke !== 'function') return;
-    invoke('steklo_set_always_on_top', { enabled: settings.alwaysOnTop }).catch(() => {
-      // Native call failed: the setting remains stored, window state unchanged.
-    });
+    invokeNative('steklo_set_always_on_top', { enabled: settings.alwaysOnTop })?.catch(() => {});
   }, [settings.alwaysOnTop]);
 
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    invokeNative('steklo_dock', { side: settings.dockSide })?.catch(() => {});
+  }, [settings.dockSide]);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    invokeNative('steklo_set_watch', { enabled: settings.watchClipboard })?.catch(() => {});
+  }, [settings.watchClipboard]);
+
+  useEffect(() => {
+    if (!isTauriRuntime()) return;
+    invokeNative<string>('steklo_set_hotkey', { shortcut: settings.hotkey })
+      ?.then((active) => {
+        if (typeof active === 'string') setActiveShortcut(active);
+      })
+      .catch(() => {});
+  }, [settings.hotkey]);
+
   // ---------------- Items & persistence ----------------
-  const [initialBundle] = useState(() => buildInitialItems(Date.now()));
+  const [initialBundle] = useState<ClipItem[]>(() => (isTauriRuntime() ? [] : buildInitialItems(Date.now())));
   const [items, setItems] = useState<ClipItem[]>(() => {
     try {
       const raw = sessionStorage.getItem('steklo-items-v2');
@@ -130,7 +153,7 @@ export function App() {
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
   const [flash, setFlash] = useState(false);
   const [focusSearchSignal, setFocusSearchSignal] = useState(0);
-  const [activeShortcut, setActiveShortcut] = useState('Alt+V');
+  const [activeShortcut, setActiveShortcut] = useState(settings.hotkey);
 
   // Snipping: frame is captured first (browser picker), then the overlay opens on it
   const [snipFrame, setSnipFrame] = useState<ScreenFrame | null>(null);
@@ -145,6 +168,11 @@ export function App() {
   const [copyFlash, setCopyFlash] = useState<string | null>(null);
   const toastTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const lastCopiedRef = useRef<{ value: string; at: number }>({ value: '', at: 0 });
+  const isOwnCopy = useCallback((value: string) => {
+    const last = lastCopiedRef.current;
+    return !!value && last.value === value && Date.now() - last.at < 4000;
+  }, []);
 
   // ---------------- Timers / cleanup ----------------
   useEffect(() => {
@@ -265,11 +293,14 @@ export function App() {
     async (item: ClipItem) => {
       sounds.copy();
       if (item.kind === 'image' && item.imageUrl) {
+        lastCopiedRef.current = { value: item.imageUrl, at: Date.now() };
         const ok = await copyImageOS(item.imageUrl);
         showCopyFlash(ok ? `Скопировано изображение · ${APP_META[item.app]?.name}` : 'Не удалось скопировать изображение в буфер ОС');
       } else {
-        const ok = await copyTextOS(copyableText(item));
-        showCopyFlash(ok ? `Скопировано: ${shortPreviewText(copyableText(item), 38)}` : 'Не удалось записать в буфер');
+        const text = copyableText(item);
+        lastCopiedRef.current = { value: text, at: Date.now() };
+        const ok = await copyTextOS(text);
+        showCopyFlash(ok ? `Скопировано: ${shortPreviewText(text, 38)}` : 'Не удалось записать в буфер');
       }
     },
     [showCopyFlash]
@@ -279,6 +310,7 @@ export function App() {
     async (text: string, title?: string, app: SourceId = 'clipboard') => {
       const trimmed = text.trim();
       if (!trimmed) return;
+      lastCopiedRef.current = { value: trimmed, at: Date.now() };
       const copiedToOs = await copyTextOS(trimmed);
       sounds.copy();
 
@@ -777,6 +809,7 @@ export function App() {
       }>).detail;
       if (!detail) return;
       if (detail.kind === 'image' && detail.dataUrl) {
+        if (isOwnCopy(detail.dataUrl)) return;
         const latestImg = itemsRef.current.find((i) => !i.pinned && i.kind === 'image');
         if (latestImg?.imageUrl === detail.dataUrl) return;
         const w = detail.width || 0;
@@ -800,6 +833,7 @@ export function App() {
         sounds.incoming();
       } else if (detail.text && detail.text.trim()) {
         const trimmed = detail.text.trim();
+        if (isOwnCopy(trimmed)) return;
         const latestText = itemsRef.current.find((i) => !i.pinned && i.text);
         if (latestText?.text?.trim() === trimmed) return;
         const cls = classifyText(trimmed);
@@ -838,7 +872,7 @@ export function App() {
       window.removeEventListener('steklo:shortcut', onNativeShortcut);
       window.removeEventListener('steklo:native-clip', onNativeClip);
     };
-  }, [pushItem, openSidebar, pushToast]);
+  }, [pushItem, openSidebar, pushToast, isOwnCopy]);
 
   const openSettings = (tab: 'look' | 'behavior' | 'privacy' | 'keys' = 'look') => {
     setSettingsTab(tab);
@@ -898,10 +932,10 @@ export function App() {
 
   const startWidthResize = (e: React.MouseEvent) => {
     e.preventDefault();
-    const internals = (window as Window & {
-      __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> };
-    }).__TAURI_INTERNALS__;
-    void internals?.invoke?.('plugin:window|start_resize_dragging', { label: 'main', value: 'West' });
+    void invokeNative('plugin:window|start_resize_dragging', {
+      label: 'main',
+      value: settings.dockSide === 'left' ? 'East' : 'West',
+    })?.catch(() => {});
   };
 
   const accentPreset = ACCENT_PRESETS.find((p) => p.hex.toLowerCase() === settings.accent.toLowerCase());
@@ -931,7 +965,9 @@ export function App() {
           aria-label="Изменить ширину панели"
           title="Потяните, чтобы изменить ширину"
           onMouseDown={startWidthResize}
-          className="fixed left-0 top-0 bottom-0 w-2 z-[95] cursor-ew-resize hover:bg-white/10 active:bg-white/15 transition-colors"
+          className={`fixed top-0 bottom-0 w-2 z-[95] cursor-ew-resize hover:bg-white/10 active:bg-white/15 transition-colors ${
+            settings.dockSide === 'left' ? 'right-0' : 'left-0'
+          }`}
         />
       )}
 
@@ -946,7 +982,14 @@ export function App() {
           initialIds={initialIdsRef.current}
           nowTick={nowTick}
           onToggleLiveStream={() => updateSettings({ liveStream: !settings.liveStream })}
-          onClose={() => setSidebarOpen(false)}
+          onClose={() => {
+            if (isTauriRuntime()) {
+              void invokeNative('plugin:window|hide', { label: 'main' })?.catch(() => setSidebarOpen(false));
+            } else {
+              setSidebarOpen(false);
+            }
+          }}
+          hotkeyLabel={activeShortcut}
           onCopy={handleCopyItem}
           onTogglePin={handleTogglePin}
           onDelete={handleDelete}

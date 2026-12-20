@@ -65,6 +65,8 @@ export interface Settings {
   dockSide: 'right' | 'left';
   excludeSidebarFromSnip: boolean;
   alwaysOnTop: boolean;
+  hotkey: string;
+  watchClipboard: boolean;
 }
 
 export interface ToastItem {

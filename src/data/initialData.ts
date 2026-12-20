@@ -7,8 +7,8 @@ export const DEFAULT_SETTINGS: Settings = {
   blurStrength: 36,
   accent: '#00a6ff',
   compactMode: false,
-  maxHistory: 50,
-  liveStream: true,
+  maxHistory: 200,
+  liveStream: false,
   liveInterval: 16,
   soundEnabled: true,
   volume: 0.55,
@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dockSide: 'right',
   excludeSidebarFromSnip: false,
   alwaysOnTop: true,
+  hotkey: 'Ctrl+Shift+V',
+  watchClipboard: true,
 };
 
 const M = 60_000;

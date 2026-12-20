@@ -1,14 +1,52 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
+use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use base64::Engine as _;
+use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+struct PanelState {
+    side: Mutex<String>,
+    watching: AtomicBool,
+}
+
 #[tauri::command]
-fn steklo_set_always_on_top<R: Runtime>(
-    window: WebviewWindow<R>,
-    enabled: bool,
-) -> Result<(), String> {
+fn steklo_set_always_on_top<R: Runtime>(window: WebviewWindow<R>, enabled: bool) -> Result<(), String> {
     window.set_always_on_top(enabled).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn steklo_dock<R: Runtime>(
+    window: WebviewWindow<R>,
+    state: tauri::State<'_, PanelState>,
+    side: String,
+) {
+    let side = if side == "left" { "left" } else { "right" };
+    if let Ok(mut current) = state.side.lock() {
+        *current = side.to_string();
+    }
+    dock(&window, side);
+}
+
+#[tauri::command]
+fn steklo_set_watch(state: tauri::State<'_, PanelState>, enabled: bool) {
+    state.watching.store(enabled, Ordering::Relaxed);
+}
+
+#[tauri::command]
+fn steklo_set_hotkey<R: Runtime>(app: AppHandle<R>, shortcut: String) -> String {
+    let _ = app.global_shortcut().unregister_all();
+    let active = if app.global_shortcut().register(shortcut.as_str()).is_ok() {
+        shortcut
+    } else {
+        "не зарегистрирована".to_string()
+    };
+    publish_active_shortcut(&app, &active);
+    active
 }
 
 fn toggle_or_focus_window<R: Runtime>(app: &AppHandle<R>) {
@@ -20,7 +58,6 @@ fn toggle_or_focus_window<R: Runtime>(app: &AppHandle<R>) {
         if !visible || minimized || !focused {
             let _ = window.unminimize();
             let _ = window.show();
-            dock_right(&window);
             let _ = window.set_focus();
             let _ = window.eval("window.dispatchEvent(new CustomEvent('steklo:open-sidebar'));");
         } else {
@@ -41,26 +78,9 @@ fn publish_active_shortcut<R: Runtime>(app: &AppHandle<R>, active: &str) {
     }
 }
 
-#[cfg(target_os = "windows")]
-fn apply_windows_vibrancy(window: &tauri::WebviewWindow) {
-    use window_vibrancy::{apply_acrylic, apply_blur, apply_mica};
-
-    // Acrylic fits a floating clipboard panel; fall back to Mica/Blur on older systems.
-    let result = apply_acrylic(window, Some((16, 28, 48, 138)))
-        .or_else(|_| apply_mica(window, Some(true)))
-        .or_else(|_| apply_blur(window, Some((18, 18, 18, 125))));
-
-    if let Err(error) = result {
-        eprintln!("[steklo] window vibrancy unavailable, continuing with transparent CSS: {error}");
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-fn apply_windows_vibrancy(_window: &tauri::WebviewWindow) {}
-
-// Keeps the panel pinned to the right edge of the work area, 12 px from the screen edges.
+// Pins the panel to one edge of the work area, 12 px from the screen edges.
 // The monitor under the mouse cursor wins so the panel follows the user across displays.
-fn dock_right<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+fn dock<R: Runtime>(window: &WebviewWindow<R>, side: &str) {
     let cursor_monitor = window
         .cursor_position()
         .ok()
@@ -74,14 +94,85 @@ fn dock_right<R: Runtime>(window: &tauri::WebviewWindow<R>) {
         return;
     };
     let margin = (12.0 * scale).round() as i32;
-    let x = area.position.x as i32 + area.size.width as i32 - size.width as i32 - margin;
+    let max_height = area.size.height as i32 - margin * 2;
+    let height = (size.height as i32).min(max_height);
+    if height != size.height as i32 {
+        let _ = window.set_size(tauri::PhysicalSize::new(size.width, height as u32));
+    }
+    let x = if side == "left" {
+        area.position.x as i32 + margin
+    } else {
+        area.position.x as i32 + area.size.width as i32 - size.width as i32 - margin
+    };
     let y = area.position.y as i32 + margin;
     let _ = window.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }));
 }
 
+fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Option<Vec<u8>> {
+    let image = image::RgbaImage::from_raw(width, height, rgba.to_vec())?;
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(image)
+        .write_to(&mut out, image::ImageFormat::Png)
+        .ok()?;
+    Some(out.into_inner())
+}
+
+// Watches the real Windows clipboard (Ctrl+C, PrintScreen, ShareX, Snipping Tool...)
+// and forwards every new entry to the interface as a `steklo:native-clip` event.
+fn spawn_clipboard_watcher(app: AppHandle) {
+    std::thread::spawn(move || {
+        let Ok(mut clipboard) = arboard::Clipboard::new() else {
+            eprintln!("[steklo] clipboard watcher unavailable");
+            return;
+        };
+        let mut last_text = String::new();
+        let mut last_image: u64 = 0;
+        loop {
+            std::thread::sleep(Duration::from_millis(700));
+            if !app.state::<PanelState>().watching.load(Ordering::Relaxed) {
+                continue;
+            }
+            if let Ok(text) = clipboard.get_text() {
+                if !text.is_empty() && text != last_text {
+                    last_text = text.clone();
+                    last_image = 0;
+                    let _ = app.emit(
+                        "steklo:native-clip",
+                        serde_json::json!({ "kind": "text", "text": text }),
+                    );
+                }
+            }
+            if let Ok(image) = clipboard.get_image() {
+                let mut hasher = std::collections::hash_map::DefaultHasher::new();
+                image.bytes.hash(&mut hasher);
+                let hash = hasher.finish();
+                if hash != last_image {
+                    last_image = hash;
+                    last_text.clear();
+                    if let Some(png) = encode_png(image.width as u32, image.height as u32, &image.bytes) {
+                        let data_url = format!(
+                            "data:image/png;base64,{}",
+                            base64::engine::general_purpose::STANDARD.encode(&png)
+                        );
+                        let _ = app.emit(
+                            "steklo:native-clip",
+                            serde_json::json!({
+                                "kind": "image",
+                                "dataUrl": data_url,
+                                "width": image.width,
+                                "height": image.height,
+                                "bytes": png.len(),
+                            }),
+                        );
+                    }
+                }
+            }
+        }
+    });
+}
+
 fn main() {
     tauri::Builder::default()
-        // Clipboard access is performed only by explicit frontend requests.
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
@@ -92,23 +183,33 @@ fn main() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![steklo_set_always_on_top])
+        .invoke_handler(tauri::generate_handler![
+            steklo_set_always_on_top,
+            steklo_dock,
+            steklo_set_watch,
+            steklo_set_hotkey
+        ])
         .setup(|app| {
+            app.manage(PanelState {
+                side: Mutex::new("right".to_string()),
+                watching: AtomicBool::new(true),
+            });
+
             if let Some(window) = app.get_webview_window("main") {
-                apply_windows_vibrancy(&window);
-                dock_right(&window);
+                dock(&window, "right");
             }
 
             // Win+V is reserved by Windows and is deliberately never attempted.
-            // Alt+V is preferred; Ctrl+Alt+V is a safe fallback if it is occupied.
-            let active = if app.global_shortcut().register("Alt+V").is_ok() {
-                "Alt+V"
+            let active = if app.global_shortcut().register("Ctrl+Shift+V").is_ok() {
+                "Ctrl+Shift+V"
             } else if app.global_shortcut().register("Ctrl+Alt+V").is_ok() {
                 "Ctrl+Alt+V"
             } else {
                 "не зарегистрирована"
             };
             publish_active_shortcut(app.handle(), active);
+
+            spawn_clipboard_watcher(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

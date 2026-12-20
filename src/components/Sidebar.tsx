@@ -43,6 +43,7 @@ interface Props {
   onSimulateCopy: () => void;
   onResetDemo: () => void;
   focusSearchSignal: number;
+  hotkeyLabel: string;
 }
 
 export const Sidebar: React.FC<Props> = (props) => {
@@ -126,6 +127,15 @@ export const Sidebar: React.FC<Props> = (props) => {
   const dockRight = settings.dockSide === 'right';
   const hiddenTransform = dockRight ? 'translate-x-[calc(100%+28px)]' : '-translate-x-[calc(100%+28px)]';
 
+  const beginDrag = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button, input, textarea, a, kbd')) return;
+    const internals = (window as Window & {
+      __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> };
+    }).__TAURI_INTERNALS__;
+    void internals?.invoke?.('plugin:window|start_dragging', { label: 'main' })?.catch(() => {});
+  };
+
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!asideRef.current) return;
     const r = asideRef.current.getBoundingClientRect();
@@ -183,8 +193,8 @@ export const Sidebar: React.FC<Props> = (props) => {
 
       {/* HEADER */}
       <div className="px-3.5 pt-3 pb-2.5 shrink-0 relative z-10">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center justify-between gap-2" onMouseDown={beginDrag}>
+          <div className="flex items-center gap-2.5 min-w-0 cursor-move">
             <div className="relative shrink-0">
               <GlassLogo size={36} className="drop-shadow-[0_4px_14px_rgba(56,189,248,0.35)]" />
             </div>
@@ -231,7 +241,7 @@ export const Sidebar: React.FC<Props> = (props) => {
             <button
               onClick={props.onClose}
               className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-200/85 hover:text-white hover:bg-white/12 transition"
-              title="Скрыть панель (Alt+V)"
+              title={`Скрыть панель (${props.hotkeyLabel})`}
             >
               <X size={16} />
             </button>
@@ -430,7 +440,7 @@ export const Sidebar: React.FC<Props> = (props) => {
           </span>
         </div>
         <div className="flex items-center gap-2.5">
-          <span className="hidden sm:inline text-slate-400/80">Alt+V — скрыть</span>
+          <span className="hidden sm:inline text-slate-400/80">{props.hotkeyLabel} — скрыть</span>
           <button
             onClick={() => setShowHelp((s) => !s)}
             className="w-6 h-6 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/12 transition"
@@ -461,7 +471,7 @@ export const Sidebar: React.FC<Props> = (props) => {
             </li>
             <li className="flex gap-2">
               <ChevronRight size={13} className="text-sky-300 shrink-0 mt-0.5" />
-              <span>Нативное окно Tauri: хоткей <b className="text-white">Alt+V</b> (или <b className="text-white">Ctrl+Alt+V</b>) показывает и скрывает панель поверх реальных окон Windows.</span>
+              <span>Нативное окно Tauri: хоткей <b className="text-white">{props.hotkeyLabel}</b> показывает и скрывает панель поверх реальных окон Windows.</span>
             </li>
           </ul>
         </div>
