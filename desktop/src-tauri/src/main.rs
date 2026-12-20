@@ -20,6 +20,7 @@ fn toggle_or_focus_window<R: Runtime>(app: &AppHandle<R>) {
         if !visible || minimized || !focused {
             let _ = window.unminimize();
             let _ = window.show();
+            dock_right(&window);
             let _ = window.set_focus();
             let _ = window.eval("window.dispatchEvent(new CustomEvent('steklo:open-sidebar'));");
         } else {
@@ -57,6 +58,27 @@ fn apply_windows_vibrancy(window: &tauri::WebviewWindow) {
 #[cfg(not(target_os = "windows"))]
 fn apply_windows_vibrancy(_window: &tauri::WebviewWindow) {}
 
+// Keeps the panel pinned to the right edge of the work area, 12 px from the screen edges.
+// The monitor under the mouse cursor wins so the panel follows the user across displays.
+fn dock_right<R: Runtime>(window: &tauri::WebviewWindow<R>) {
+    let cursor_monitor = window
+        .cursor_position()
+        .ok()
+        .and_then(|point| window.monitor_from_point(point.x, point.y).ok().flatten());
+    let Some(monitor) = cursor_monitor.or_else(|| window.current_monitor().ok().flatten()) else {
+        return;
+    };
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let area = monitor.work_area();
+    let Ok(size) = window.outer_size() else {
+        return;
+    };
+    let margin = (12.0 * scale).round() as i32;
+    let x = area.position.x as i32 + area.size.width as i32 - size.width as i32 - margin;
+    let y = area.position.y as i32 + margin;
+    let _ = window.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }));
+}
+
 fn main() {
     tauri::Builder::default()
         // Clipboard access is performed only by explicit frontend requests.
@@ -74,6 +96,7 @@ fn main() {
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 apply_windows_vibrancy(&window);
+                dock_right(&window);
             }
 
             // Win+V is reserved by Windows and is deliberately never attempted.

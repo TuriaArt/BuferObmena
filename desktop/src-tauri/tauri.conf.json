@@ -27,8 +27,6 @@
         "alwaysOnTop": true,
         "skipTaskbar": false,
         "center": false,
-        "x": 900,
-        "y": 20,
         "visible": true
       }
     ],
@@ -39,7 +37,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi"],
+    "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
