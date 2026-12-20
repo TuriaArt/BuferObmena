@@ -30,7 +30,7 @@ interface Props {
   freshIds: Set<string>;
   initialIds: Set<string>;
   nowTick: number;
-  onToggleLiveStream: () => void;
+  onToggleWatch: () => void;
   onClose: () => void;
   onCopy: (item: ClipItem) => void;
   onTogglePin: (id: string) => void;
@@ -208,11 +208,11 @@ export const Sidebar: React.FC<Props> = (props) => {
               <div className="mt-1.5 flex items-center gap-1.5">
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    settings.liveStream ? 'bg-emerald-400 live-dot' : 'bg-slate-400'
+                    settings.watchClipboard ? 'bg-emerald-400 live-dot' : 'bg-slate-400'
                   }`}
                 />
                 <span className="text-[11px] text-slate-300/75 truncate">
-                  {settings.liveStream ? 'Следит за копированиями' : 'Запись приостановлена'} ·{' '}
+                  {settings.watchClipboard ? 'Следит за буфером' : 'Перехват выключен'} ·{' '}
                   <b className="text-slate-100 font-semibold">{items.length}</b>
                 </span>
               </div>
@@ -221,15 +221,15 @@ export const Sidebar: React.FC<Props> = (props) => {
 
           <div className="flex items-center gap-0.5 shrink-0">
             <button
-              onClick={props.onToggleLiveStream}
+              onClick={props.onToggleWatch}
               className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${
-                settings.liveStream
+                settings.watchClipboard
                   ? 'text-emerald-300 hover:bg-white/10'
                   : 'text-amber-300 bg-amber-400/12 hover:bg-amber-400/20'
               }`}
-              title={settings.liveStream ? 'Приостановить живой поток' : 'Включить живой поток'}
+              title={settings.watchClipboard ? 'Приостановить перехват буфера' : 'Включить перехват буфера'}
             >
-              {settings.liveStream ? <Pause size={15} /> : <Play size={15} />}
+              {settings.watchClipboard ? <Pause size={15} /> : <Play size={15} />}
             </button>
             <button
               onClick={props.onOpenSettings}

@@ -61,9 +61,17 @@ export function App() {
   const [settings, setSettings] = useState<Settings>(() => {
     try {
       const raw = localStorage.getItem('steklo-settings-v1');
-      if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<Settings>;
+        const merged = { ...DEFAULT_SETTINGS, ...parsed };
+        if (!('hotkey' in parsed)) {
+          if (merged.maxHistory === 50) merged.maxHistory = DEFAULT_SETTINGS.maxHistory;
+          merged.liveStream = false;
+        }
+        return merged;
+      }
     } catch {
-      // ignore broken storage
+      // ignore corrupted storage
     }
     return DEFAULT_SETTINGS;
   });
@@ -981,7 +989,7 @@ export function App() {
           freshIds={freshIds}
           initialIds={initialIdsRef.current}
           nowTick={nowTick}
-          onToggleLiveStream={() => updateSettings({ liveStream: !settings.liveStream })}
+          onToggleWatch={() => updateSettings({ watchClipboard: !settings.watchClipboard })}
           onClose={() => {
             if (isTauriRuntime()) {
               void invokeNative('plugin:window|hide', { label: 'main' })?.catch(() => setSidebarOpen(false));

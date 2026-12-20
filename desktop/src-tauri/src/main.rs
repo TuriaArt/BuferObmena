@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use base64::Engine as _;
-use tauri::{AppHandle, Emitter, Manager, Runtime, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 struct PanelState {
@@ -108,6 +108,17 @@ fn dock<R: Runtime>(window: &WebviewWindow<R>, side: &str) {
     let _ = window.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }));
 }
 
+// The interface listens for DOM CustomEvents, so native events are dispatched
+// through window.eval with a JSON payload (a valid JS object literal).
+fn dispatch_clip<R: Runtime>(app: &AppHandle<R>, payload: serde_json::Value) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.eval(format!(
+            "window.dispatchEvent(new CustomEvent('steklo:native-clip', {{ detail: {} }}));",
+            payload
+        ));
+    }
+}
+
 fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Option<Vec<u8>> {
     let image = image::RgbaImage::from_raw(width, height, rgba.to_vec())?;
     let mut out = std::io::Cursor::new(Vec::new());
@@ -136,10 +147,7 @@ fn spawn_clipboard_watcher(app: AppHandle) {
                 if !text.is_empty() && text != last_text {
                     last_text = text.clone();
                     last_image = 0;
-                    let _ = app.emit(
-                        "steklo:native-clip",
-                        serde_json::json!({ "kind": "text", "text": text }),
-                    );
+                    dispatch_clip(&app, serde_json::json!({ "kind": "text", "text": text }));
                 }
             }
             if let Ok(image) = clipboard.get_image() {
@@ -154,8 +162,8 @@ fn spawn_clipboard_watcher(app: AppHandle) {
                             "data:image/png;base64,{}",
                             base64::engine::general_purpose::STANDARD.encode(&png)
                         );
-                        let _ = app.emit(
-                            "steklo:native-clip",
+                        dispatch_clip(
+                            &app,
                             serde_json::json!({
                                 "kind": "image",
                                 "dataUrl": data_url,
