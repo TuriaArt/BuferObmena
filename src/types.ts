@@ -60,6 +60,7 @@ export interface Settings {
   soundEnabled: boolean;
   volume: number;
   pasteCapture: boolean;
+  imageEditor: string;
   ignoreSensitiveApps: boolean;
   clearIncludesPinned: boolean;
   dockSide: 'right' | 'left';

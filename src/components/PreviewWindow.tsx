@@ -18,13 +18,14 @@ import {
   MapPin,
   Clock,
   Layers,
+  Pencil,
 } from 'lucide-react';
 import type { ClipItem } from '../types';
 import { APP_META, AppIcon } from './AppIcon';
 import { DraggableWindow } from './DraggableWindow';
 import { renderCodeLine } from '../utils/highlight';
 import { MAP_ROUTE_DATA, SpbMap } from './SpbMap';
-import { copyImageOS, downloadDataUrl } from '../utils/clipboard';
+import { copyImageOS, downloadDataUrl, editImageOS } from '../utils/clipboard';
 
 interface Props {
   item: ClipItem;
@@ -34,6 +35,7 @@ interface Props {
   onDelete: (id: string) => void;
   onCopyText: (text: string, title?: string) => void;
   onNotify: (title: string, message?: string) => void;
+  imageEditor: string;
 }
 
 export const PreviewWindow: React.FC<Props> = ({
@@ -44,6 +46,7 @@ export const PreviewWindow: React.FC<Props> = ({
   onDelete,
   onCopyText,
   onNotify,
+  imageEditor,
 }) => {
   const [copied, setCopied] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -99,6 +102,14 @@ export const PreviewWindow: React.FC<Props> = ({
       onNotify('Изображение скопировано', 'Можно вставить в любую программу через Ctrl+V');
     } else {
       onNotify('Скопировать картинку не удалось', 'Браузер ограничил доступ к буферу изображений — используйте «Скачать PNG»');
+    }
+  };
+
+  const handleEditImage = async () => {
+    if (!item.imageUrl) return;
+    const ok = await editImageOS(item.imageUrl, imageEditor, `steklo-${item.id}.png`);
+    if (!ok) {
+      onNotify('Не удалось открыть редактор', `Проверьте путь к программе: ${imageEditor || 'mspaint'}`);
     }
   };
 
@@ -243,12 +254,21 @@ export const PreviewWindow: React.FC<Props> = ({
                 <RotateCw size={14} />
               </button>
             </div>
-            <button
-              onClick={handleCopyImage}
-              className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-sky-400/15 hover:bg-sky-400/25 text-sky-200 text-[11.5px] font-medium transition"
-            >
-              <Copy size={13} /> Скопировать изображение
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={handleEditImage}
+                className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-white/8 hover:bg-white/16 text-slate-200 text-[11.5px] font-medium transition"
+                title={`Открыть в редакторе (${imageEditor || 'mspaint'})`}
+              >
+                <Pencil size={13} /> Редактировать
+              </button>
+              <button
+                onClick={handleCopyImage}
+                className="flex items-center gap-1.5 px-2.5 h-8 rounded-lg bg-sky-400/15 hover:bg-sky-400/25 text-sky-200 text-[11.5px] font-medium transition"
+              >
+                <Copy size={13} /> Скопировать изображение
+              </button>
+            </div>
           </div>
           <div
             className="h-[395px] rounded-2xl overflow-hidden border border-white/10 bg-[#091321] relative flex items-center justify-center cursor-grab active:cursor-grabbing"

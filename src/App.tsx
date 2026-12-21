@@ -122,6 +122,7 @@ export function App() {
   // ---------------- Items & persistence ----------------
   const [initialBundle] = useState<ClipItem[]>(() => (isTauriRuntime() ? [] : buildInitialItems(Date.now())));
   const [items, setItems] = useState<ClipItem[]>(() => {
+    if (isTauriRuntime()) return [];
     try {
       const raw = sessionStorage.getItem('steklo-items-v2');
       if (raw) {
@@ -136,13 +137,52 @@ export function App() {
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
+  // Desktop build: history is stored on disk (%APPDATA%) and survives restarts.
+  const historyLoadedRef = useRef(!isTauriRuntime());
   useEffect(() => {
-    try {
-      sessionStorage.setItem('steklo-items-v2', JSON.stringify(items));
-    } catch {
-      // sessionStorage quota (~5 MB) exceeded by big screenshots: history still works in memory
+    if (!isTauriRuntime()) return;
+    invokeNative<string>('steklo_load_history')
+      ?.then((raw) => {
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            setItems((prev) => (prev.length ? prev : (parsed as ClipItem[])));
+          }
+        } catch {
+          // corrupted history file — start empty
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        historyLoadedRef.current = true;
+      });
+  }, []);
+
+  const saveHistoryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!isTauriRuntime()) {
+      try {
+        sessionStorage.setItem('steklo-items-v2', JSON.stringify(items));
+      } catch {
+        // sessionStorage quota (~5 MB) exceeded by big screenshots: history still works in memory
+      }
+      return;
     }
+    if (!historyLoadedRef.current) return;
+    if (saveHistoryTimer.current) clearTimeout(saveHistoryTimer.current);
+    saveHistoryTimer.current = setTimeout(() => {
+      const capped = items.slice(0, Math.max(10, settingsRef.current.maxHistory));
+      invokeNative('steklo_save_history', { content: JSON.stringify(capped) })?.catch(() => {});
+    }, 700);
   }, [items]);
+
+  useEffect(
+    () => () => {
+      if (saveHistoryTimer.current) clearTimeout(saveHistoryTimer.current);
+    },
+    [],
+  );
 
   const initialIdsRef = useRef<Set<string>>(new Set(initialBundle.map((i) => i.id)));
 
@@ -1023,6 +1063,7 @@ export function App() {
             onDelete={handleDelete}
             onCopyText={(t, title) => handleCopyTextAndSave(t, title, 'maps')}
             onNotify={(title, message) => pushToast({ title, message, duration: 3600 })}
+            imageEditor={settings.imageEditor}
           />
         )}
 

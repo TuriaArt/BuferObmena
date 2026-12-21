@@ -253,5 +253,5 @@ export const APP_META: Record<SourceId | 'clipboard', { name: string; short?: st
   spotify: { name: 'Spotify', color: '#1ed760' },
   github: { name: 'GitHub', color: '#f1f5f9' },
   clipboard: { name: 'Системный буфер', color: '#38bdf8' },
-  user: { name: 'Стекло', color: '#38bdf8' },
+  user: { name: 'Буфер обмена', color: '#38bdf8' },
 };

@@ -52,6 +52,51 @@ fn steklo_set_hotkey<R: Runtime>(app: AppHandle<R>, shortcut: String) -> String 
     active
 }
 
+#[tauri::command]
+fn steklo_load_history<R: Runtime>(app: AppHandle<R>) -> String {
+    let Ok(dir) = app.path().app_data_dir() else {
+        return String::new();
+    };
+    std::fs::read_to_string(dir.join("history.json")).unwrap_or_default()
+}
+
+#[tauri::command]
+fn steklo_save_history<R: Runtime>(app: AppHandle<R>, content: String) {
+    let Ok(dir) = app.path().app_data_dir() else {
+        return;
+    };
+    let _ = std::fs::create_dir_all(&dir);
+    let _ = std::fs::write(dir.join("history.json"), content);
+}
+
+#[tauri::command]
+fn steklo_edit_image(data_url: String, editor: String) -> Result<(), String> {
+    let (_, b64) = data_url
+        .split_once(',')
+        .ok_or_else(|| "invalid data url".to_string())?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(b64)
+        .map_err(|e| e.to_string())?;
+    let dir = std::env::temp_dir().join("steklo");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let path = dir.join(format!("clip-{stamp}.png"));
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    let editor = if editor.trim().is_empty() {
+        "mspaint".to_string()
+    } else {
+        editor
+    };
+    std::process::Command::new(&editor)
+        .arg(&path)
+        .spawn()
+        .map_err(|e| format!("{editor}: {e}"))?;
+    Ok(())
+}
+
 fn toggle_or_focus_window<R: Runtime>(app: &AppHandle<R>) {
     if let Some(window) = app.get_webview_window("main") {
         let visible = window.is_visible().unwrap_or(true);
@@ -71,7 +116,7 @@ fn toggle_or_focus_window<R: Runtime>(app: &AppHandle<R>) {
 
 fn publish_active_shortcut<R: Runtime>(app: &AppHandle<R>, active: &str) {
     if let Some(window) = app.get_webview_window("main") {
-        let title = format!("Стекло — Буфер обмена · {}", active);
+        let title = format!("Буфер обмена · {}", active);
         let _ = window.set_title(&title);
         // Rust's debug string is a valid JS string literal for these fixed values.
         let _ = window.eval(format!(
@@ -210,7 +255,10 @@ fn main() {
             steklo_set_always_on_top,
             steklo_dock,
             steklo_set_watch,
-            steklo_set_hotkey
+            steklo_set_hotkey,
+            steklo_load_history,
+            steklo_save_history,
+            steklo_edit_image
         ])
         .setup(|app| {
             app.manage(PanelState {

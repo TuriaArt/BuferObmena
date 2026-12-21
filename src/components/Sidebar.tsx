@@ -200,9 +200,9 @@ export const Sidebar: React.FC<Props> = (props) => {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-[16px] font-semibold tracking-tight text-white leading-none">Стекло</h1>
+                <h1 className="text-[16px] font-semibold tracking-tight text-white leading-none">Буфер обмена</h1>
                 <span className="px-1.5 py-0.5 rounded-md text-[9.5px] font-semibold tracking-wider uppercase bg-sky-400/15 text-sky-200 border border-sky-300/20">
-                  Буфер обмена
+                  BuferObmena
                 </span>
               </div>
               <div className="mt-1.5 flex items-center gap-1.5">
@@ -383,7 +383,7 @@ export const Sidebar: React.FC<Props> = (props) => {
             </div>
             <p className="mt-1.5 text-[12px] text-slate-300/75 leading-relaxed">
               {items.length === 0
-                ? 'Скопируйте любой текст в приложении Windows, нажмите Ctrl+V в окне «Стекло» или сделайте снимок экрана — настоящий элемент появится здесь.'
+                ? 'Скопируйте любой текст в приложении Windows, нажмите Ctrl+V в окне «Буфер обмена» или сделайте снимок экрана — настоящий элемент появится здесь.'
                 : `По запросу «${query}» ничего нет. Попробуйте изменить запрос или сбросить фильтр.`}
             </p>
             <div className="mt-4 flex flex-col gap-2">
@@ -455,7 +455,7 @@ export const Sidebar: React.FC<Props> = (props) => {
       {showHelp && (
         <div className="absolute right-3 bottom-14 w-[300px] glass-flyout rounded-2xl p-3.5 z-30 animate-fade-scale text-[11.5px] text-slate-200 shadow-2xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="font-semibold text-white text-[12.5px]">Как пользоваться «Стеклом»</span>
+            <span className="font-semibold text-white text-[12.5px]">Как пользоваться буфером обмена</span>
             <button onClick={() => setShowHelp(false)} className="text-slate-400 hover:text-white">
               <X size={14} />
             </button>
@@ -463,7 +463,7 @@ export const Sidebar: React.FC<Props> = (props) => {
           <ul className="space-y-2 text-slate-300 leading-relaxed">
             <li className="flex gap-2">
               <ChevronRight size={13} className="text-sky-300 shrink-0 mt-0.5" />
-              <span>Нажмите <b className="text-white">Ctrl+V</b>, когда окно «Стекло» в фокусе, чтобы добавить <b className="text-white">реальный текст или изображение</b> из буфера вашего ПК.</span>
+              <span>Нажмите <b className="text-white">Ctrl+V</b>, когда окно «Буфер обмена» в фокусе, чтобы добавить <b className="text-white">реальный текст или изображение</b> из буфера вашего ПК.</span>
             </li>
             <li className="flex gap-2">
               <ChevronRight size={13} className="text-sky-300 shrink-0 mt-0.5" />

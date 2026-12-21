@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Steklo Clipboard",
+  "productName": "BuferObmena",
   "version": "0.1.0",
   "identifier": "ru.steklo.clipboard",
-  "mainBinaryName": "Steklo-Clipboard",
+  "mainBinaryName": "BuferObmena",
   "build": {
     "beforeDevCommand": "npm --prefix ../.. run dev",
     "devUrl": "http://localhost:5173",
-    "beforeBuildCommand": "",
+    "beforeBuildCommand": "npm --prefix .. run build",
     "frontendDist": "../../dist"
   },
   "app": {
@@ -15,7 +15,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Стекло — Буфер обмена · Alt+V",
+        "title": "Буфер обмена",
         "width": 420,
         "height": 900,
         "minWidth": 320,

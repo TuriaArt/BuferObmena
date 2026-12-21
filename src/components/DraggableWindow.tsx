@@ -41,14 +41,21 @@ export const DraggableWindow: React.FC<Props> = ({
   });
   const [maximized, setMaximized] = useState(false);
   const [minimized, setMinimized] = useState(false);
+  const [viewport, setViewport] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   const dragRef = useRef<{ dx: number; dy: number } | null>(null);
 
   useEffect(() => {
+    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
     setPos((p) => ({
-      x: Math.max(8, Math.min(window.innerWidth - Math.min(width, window.innerWidth - 16) - 8, p.x)),
-      y: Math.max(8, Math.min(window.innerHeight - 90, p.y)),
+      x: Math.max(8, Math.min(viewport.w - Math.min(width, viewport.w - 16) - 8, p.x)),
+      y: Math.max(8, Math.min(viewport.h - 90, p.y)),
     }));
-  }, [width]);
+  }, [width, viewport]);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -68,7 +75,7 @@ export const DraggableWindow: React.FC<Props> = ({
 
   const style: React.CSSProperties = maximized
     ? { left: 6, top: 6, width: 'calc(100vw - 12px)', height: 'calc(100vh - 12px)', zIndex, minWidth: 320 }
-    : { left: pos.x, top: pos.y, width: Math.min(width, window.innerWidth - 20), height: minimized ? undefined : height, zIndex };
+    : { left: pos.x, top: pos.y, width: Math.min(width, viewport.w - 20), height: minimized ? undefined : height, zIndex };
 
   return (
     <div

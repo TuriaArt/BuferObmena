@@ -75,7 +75,7 @@ export const SettingsWindow: React.FC<Props> = ({
   const compactShell = typeof window !== 'undefined' && window.innerWidth < 520;
 
   const navItems = [
-    { id: 'look' as const, label: 'Стекло и вид', icon: Palette },
+    { id: 'look' as const, label: 'Вид', icon: Palette },
     { id: 'behavior' as const, label: 'Буфер и поток', icon: ClipboardList },
     { id: 'privacy' as const, label: 'Данные', icon: ShieldCheck },
     { id: 'keys' as const, label: 'Клавиши', icon: Keyboard },
@@ -83,7 +83,7 @@ export const SettingsWindow: React.FC<Props> = ({
 
   return (
     <DraggableWindow
-      title="Параметры «Стекло»"
+      title="Параметры «Буфер обмена»"
       subtitle="Буфер обмена"
       icon={<GlassLogo size={20} />}
       onClose={onClose}
@@ -266,8 +266,19 @@ export const SettingsWindow: React.FC<Props> = ({
                 checked={settings.excludeSidebarFromSnip}
                 onChange={(v) => onChange({ excludeSidebarFromSnip: v })}
                 label="Скрывать панель перед снимком"
-                desc="Перед выбором экрана панель «Стекло» на время скрывается, чтобы не попасть в кадр."
+                desc="Перед выбором экрана панель «Буфер обмена» на время скрывается, чтобы не попасть в кадр."
               />
+
+              <div>
+                <div className="text-[12px] text-slate-300 mb-2">Редактор изображений (кнопка «Редактировать»)</div>
+                <input
+                  value={settings.imageEditor}
+                  onChange={(e) => onChange({ imageEditor: e.target.value })}
+                  placeholder="mspaint"
+                  className="w-full bg-white/6 border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white outline-none focus:border-sky-400/40"
+                />
+                <p className="text-[11px] text-slate-500 mt-1.5">Имя программы из PATH (mspaint) или полный путь к exe.</p>
+              </div>
             </div>
           )}
 
@@ -332,7 +343,7 @@ export const SettingsWindow: React.FC<Props> = ({
               <div>
                 <div className="text-[12px] text-slate-300 mb-2">Размер истории</div>
                 <div className="flex bg-white/6 p-1 rounded-xl border border-white/10">
-                  {[50, 100, 200, 500].map((n) => (
+                  {[500, 1000, 2000, 5000].map((n) => (
                     <button
                       key={n}
                       onClick={() => onChange({ maxHistory: n })}
@@ -482,7 +493,7 @@ export const SettingsWindow: React.FC<Props> = ({
                 </div>
               </div>
               {[
-                { keys: activeShortcut.split('+'), desc: 'Показать, скрыть или восстановить окно «Стекло»' },
+                { keys: activeShortcut.split('+'), desc: 'Показать, скрыть или восстановить окно «Буфер обмена»' },
                 { keys: ['PrtSc', 'Ctrl+Shift+S'], desc: 'Ножницы — сделать снимок области экрана' },
                 { keys: ['Ctrl', 'V'], desc: 'Добавить реальный текст или скриншот со своего ПК' },
                 { keys: ['Ctrl', 'K'], desc: 'Перейти к живому поиску в панели' },

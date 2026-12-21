@@ -83,6 +83,21 @@ export async function copyImageOS(dataUrl: string): Promise<boolean> {
   return false;
 }
 
+/** Opens the image in an external editor on Windows; in the browser it downloads the file. */
+export async function editImageOS(dataUrl: string, editor: string, filename = 'screenshot.png'): Promise<boolean> {
+  const invoke = tauriInvoke();
+  if (invoke) {
+    try {
+      await invoke('steklo_edit_image', { dataUrl, editor });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  downloadDataUrl(dataUrl, filename);
+  return true;
+}
+
 export function downloadDataUrl(dataUrl: string, filename: string) {
   const a = document.createElement('a');
   a.href = dataUrl;
